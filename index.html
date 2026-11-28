@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR Quest: Dictionary & Speed Essay Battle</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #05070f;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* VR Container & 3D Tilt */
+        .vr-viewport {
+            perspective: 1200px;
+            transform-style: preserve-3d;
+        }
+
+        .vr-card {
+            transition: transform 0.1s ease-out, box-shadow 0.3s ease;
+            transform-style: preserve-3d;
+        }
+
+        /* Glowing Effects */
+        .neon-border-cyan {
+            border: 2px solid #00f3ff;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.4), inset 0 0 15px rgba(0, 243, 255, 0.2);
+        }
+
+        .neon-border-magenta {
+            border: 2px solid #ff0055;
+            box-shadow: 0 0 15px rgba(255, 0, 85, 0.4), inset 0 0 15px rgba(255, 0, 85, 0.2);
+        }
+
+        .neon-text-cyan {
+            text-shadow: 0 0 8px #00f3ff, 0 0 20px #00f3ff;
+        }
+
+        .neon-text-magenta {
+            text-shadow: 0 0 8px #ff0055, 0 0 20px #ff0055;
+        }
+
+        .neon-text-gold {
+            text-shadow: 0 0 8px #ffd700, 0 0 20px #ffd700;
+        }
+
+        /* Thanos Snap Particle Effect Canvas Overlay */
+        #snapCanvas {
+            pointer-events: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 100;
+        }
+
+        /* Book Styling */
+        .book-container {
+            perspective: 1000px;
+        }
+
+        .book-page {
+            background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
+            border: 1px solid #38bdf8;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+            transform-origin: left center;
+            transition: transform 0.6s cubic-bezier(0.645, 0.045, 0.355, 1);
+        }
+
+        /* Glitch Effect */
+        .glitch {
+            position: relative;
+        }
+        .glitch::before, .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            clip: rect(0, 0, 0, 0);
+        }
+        .glitch-active::before {
+            left: -2px;
+            text-shadow: 2px 0 #ff0055;
+            animation: glitch-anim 0.2s infinite linear alternate-reverse;
+        }
+        .glitch-active::after {
+            left: 2px;
+            text-shadow: -2px 0 #00f3ff;
+            animation: glitch-anim2 0.3s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(10px, 9999px, 30px, 0); }
+            50% { clip: rect(40px, 9999px, 70px, 0); }
+            100% { clip: rect(20px, 9999px, 90px, 0); }
+        }
+        @keyframes glitch-anim2 {
+            0% { clip: rect(60px, 9999px, 10px, 0); }
+            50% { clip: rect(10px, 9999px, 50px, 0); }
+            100% { clip: rect(80px, 9999px, 30px, 0); }
+        }
+
+        /* Scanline Overlay */
+        .scanlines {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0, 0, 0, 0.3) 50%,
+                rgba(0, 0, 0, 0.3)
+            );
+            background-size: 100% 4px;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00f3ff;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between scanlines relative overflow-hidden">
+
+    <!-- Thanos Snap Effect Canvas -->
+    <canvas id="snapCanvas"></canvas>
+
+    <!-- TOP VR HUD BAR -->
+    <header class="w-full bg-slate-900/80 backdrop-blur-md border-b border-cyan-500/30 px-6 py-3 flex justify-between items-center z-40">
+        <div class="flex items-center space-x-3 cursor-pointer" onclick="showMainMenu()">
+            <div class="w-10 h-10 rounded-lg bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-cyan-400 text-xl font-bold font-orbitron">
+                <i class="fa-solid fa-vr-cardboard"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-black font-orbitron tracking-wider text-cyan-400 neon-text-cyan">VR CYBER QUEST</h1>
+                <p class="text-xs text-slate-400">DICTIONARY & ESSAY BATTLE</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-6 font-orbitron">
+            <div class="text-center">
+                <span class="text-xs text-slate-400 block">SCORE</span>
+                <span id="scoreDisplay" class="text-xl font-bold text-yellow-400 neon-text-gold">0000</span>
+            </div>
+            <div class="text-center">
+                <span class="text-xs text-slate-400 block">HIGH SCORE</span>
+                <span id="highScoreDisplay" class="text-xl font-bold text-cyan-400">0000</span>
+            </div>
+            <button id="soundToggleBtn" onclick="toggleAudio()" class="px-3 py-1.5 rounded border border-cyan-500/50 bg-cyan-950/40 hover:bg-cyan-900/60 text-cyan-300 text-sm flex items-center gap-2 transition">
+                <i class="fa-solid fa-volume-high" id="soundIcon"></i> AUDIO: ON
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN VR VIEWPORT -->
+    <main class="vr-viewport flex-1 flex items-center justify-center p-4 relative z-30">
+        <div id="vrContainer" class="vr-card w-full max-w-5xl">
+
+            <!-- ================= MAIN MENU ================= -->
+            <div id="mainMenu" class="bg-slate-900/90 border-2 border-cyan-500/50 rounded-2xl p-8 backdrop-blur-lg shadow-2xl text-center space-y-8">
+                <div class="space-y-2">
+                    <h2 class="text-4xl md:text-6xl font-black font-orbitron text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-200 to-pink-500 neon-text-cyan tracking-wider">
+                        VR DICTIONARY & SPEED ESSAY
+                    </h2>
+                    <p class="text-slate-300 max-w-2xl mx-auto">
+                        Solve target word meanings in the VR Virtual Dictionary or type essays against time! 
+                        Fail, and <strong class="text-purple-400">Thanos</strong> snaps you into the book while <strong class="text-red-500">Snappy the Dummy</strong> escapes!
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+                    <!-- MODE 1 BUTTON -->
+                    <button onclick="startDictionaryGame()" class="group relative bg-gradient-to-br from-cyan-950/80 to-slate-900 border-2 border-cyan-400 rounded-xl p-6 text-left hover:border-cyan-300 transition duration-300 hover:shadow-[0_0_25px_rgba(0,243,255,0.4)]">
+                        <div class="flex justify-between items-center mb-4">
+                            <i class="fa-solid fa-book-bookmark text-4xl text-cyan-400 group-hover:scale-110 transition"></i>
+                            <span class="text-xs px-2 py-1 bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 rounded">MODE 01</span>
+                        </div>
+                        <h3 class="text-2xl font-bold font-orbitron text-cyan-300 mb-2">VR DICTIONARY QUEST</h3>
+                        <p class="text-sm text-slate-400">Search or flip book pages to find target word meanings before time expires!</p>
+                    </button>
+
+                    <!-- MODE 2 BUTTON -->
+                    <button onclick="startEssayGame()" class="group relative bg-gradient-to-br from-pink-950/80 to-slate-900 border-2 border-pink-500 rounded-xl p-6 text-left hover:border-pink-400 transition duration-300 hover:shadow-[0_0_25px_rgba(255,0,85,0.4)]">
+                        <div class="flex justify-between items-center mb-4">
+                            <i class="fa-solid fa-keyboard text-4xl text-pink-500 group-hover:scale-110 transition"></i>
+                            <span class="text-xs px-2 py-1 bg-pink-500/20 text-pink-300 border border-pink-500/40 rounded">MODE 02</span>
+                        </div>
+                        <h3 class="text-2xl font-bold font-orbitron text-pink-400 mb-2">SPEED ESSAY BATTLE</h3>
+                        <p class="text-sm text-slate-400">Type full paragraphs under intense villain pressure before Thanos snaps!</p>
+                    </button>
+                </div>
+
+                <div class="pt-4 border-t border-slate-800 text-xs text-slate-500 flex justify-center gap-6">
+                    <span><i class="fa-solid fa-vr-cardboard"></i> Move mouse/touch to tilt 3D HUD</span>
+                    <span><i class="fa-solid fa-bullhorn"></i> Enabled Browser AI Voice Audio</span>
+                </div>
+            </div>
+
+            <!-- ================= MODE 1: DICTIONARY GAME ================= -->
+            <div id="dictGame" class="hidden bg-slate-900/90 border-2 border-cyan-500/50 rounded-2xl p-6 backdrop-blur-lg shadow-2xl space-y-4">
+                <!-- Top Game HUD -->
+                <div class="flex flex-wrap justify-between items-center bg-slate-950/80 p-4 rounded-xl border border-cyan-500/30 gap-4">
+                    <div>
+                        <span class="text-xs text-cyan-400 font-orbitron block">CURRENT LEVEL</span>
+                        <span id="dictLevelDisplay" class="text-2xl font-bold font-orbitron text-white">LEVEL 1</span>
+                    </div>
+
+                    <!-- Target Word Display -->
+                    <div class="text-center bg-cyan-950/50 px-6 py-2 rounded-lg border border-cyan-400/50">
+                        <span class="text-xs text-slate-400 block">TARGET WORD</span>
+                        <div class="flex items-center gap-2">
+                            <span id="targetWord" class="text-2xl md:text-3xl font-black font-orbitron text-cyan-300 neon-text-cyan tracking-widest">---</span>
+                            <button onclick="speakTargetWord()" class="text-cyan-400 hover:text-white transition"><i class="fa-solid fa-volume-high"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Timer Bar -->
+                    <div class="text-right min-w-[140px]">
+                        <span class="text-xs text-slate-400 font-orbitron block">TIME REMAINING</span>
+                        <span id="dictTimerText" class="text-3xl font-black font-orbitron text-pink-500 neon-text-magenta">30s</span>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
+                    <div id="dictTimerBar" class="bg-gradient-to-r from-cyan-400 to-pink-500 h-full w-full transition-all duration-100 ease-linear"></div>
+                </div>
+
+                <!-- Search & Book Controls -->
+                <div class="flex flex-col md:flex-row gap-4 items-center justify-between">
+                    <div class="relative w-full md:w-1/2">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-3.5 text-cyan-400"></i>
+                        <input type="text" id="searchInput" oninput="handleSearch()" placeholder="Search target word in dictionary..." class="w-full bg-slate-950 border border-cyan-500/50 rounded-lg pl-10 pr-4 py-2.5 text-cyan-100 placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-mono text-sm">
+                    </div>
+                    <div class="flex items-center gap-2 w-full md:w-auto justify-end">
+                        <button onclick="prevBookPage()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg text-sm font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-chevron-left"></i> PREV PAGE
+                        </button>
+                        <span id="pageIndicator" class="text-sm font-orbitron px-3 py-1 bg-slate-950 rounded border border-slate-800 text-cyan-400">PAGE 1/10</span>
+                        <button onclick="nextBookPage()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg text-sm font-bold flex items-center gap-2">
+                            NEXT PAGE <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- VIRTUAL DICTIONARY BOOK VIEWPORT -->
+                <div class="book-container relative min-h-[340px] flex justify-center items-center py-2">
+                    <div id="bookPage" class="book-page w-full h-[340px] rounded-xl p-6 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex justify-between items-center border-b border-cyan-500/20 pb-2">
+                            <span class="text-xs font-orbitron text-cyan-400 tracking-wider"><i class="fa-solid fa-book-open mr-2"></i>VR CYBER DICTIONARY VOLUME I</span>
+                            <span id="pageHeaderNumber" class="text-xs font-orbitron text-slate-400">SECTION A-Z</span>
+                        </div>
+
+                        <!-- Words & Meanings Container -->
+                        <div id="bookContent" class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3 overflow-y-auto max-h-[220px] pr-2">
+                            <!-- Injected Dynamically -->
+                        </div>
+
+                        <div class="border-t border-cyan-500/20 pt-2 flex justify-between items-center text-xs text-slate-400">
+                            <span>Select the matching definition of the target word!</span>
+                            <span class="text-cyan-400">Click word entry to lock answer</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= MODE 2: ESSAY SPEED BATTLE ================= -->
+            <div id="essayGame" class="hidden bg-slate-900/90 border-2 border-pink-500/50 rounded-2xl p-6 backdrop-blur-lg shadow-2xl space-y-4">
+                <!-- Top Game HUD -->
+                <div class="flex flex-wrap justify-between items-center bg-slate-950/80 p-4 rounded-xl border border-pink-500/30 gap-4">
+                    <div>
+                        <span class="text-xs text-pink-400 font-orbitron block">ESSAY STAGE</span>
+                        <span id="essayStageDisplay" class="text-2xl font-bold font-orbitron text-white">STAGE 1</span>
+                    </div>
+
+                    <!-- Villain Threat Gauge -->
+                    <div class="flex-1 max-w-xs mx-4 text-center">
+                        <div class="flex justify-between text-xs font-orbitron mb-1">
+                            <span class="text-slate-400">VILLAIN THREAT LEVEL</span>
+                            <span id="threatPercentText" class="text-pink-500 font-bold">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-950 rounded-full h-3 border border-pink-900 overflow-hidden">
+                            <div id="threatBar" class="bg-gradient-to-r from-yellow-500 via-pink-600 to-red-600 h-full w-0 transition-all duration-300"></div>
+                        </div>
+                    </div>
+
+                    <!-- Timer -->
+                    <div class="text-right min-w-[120px]">
+                        <span class="text-xs text-slate-400 font-orbitron block">TIME LEFT</span>
+                        <span id="essayTimerText" class="text-3xl font-black font-orbitron text-pink-500 neon-text-magenta">45s</span>
+                    </div>
+                </div>
+
+                <!-- Threat Visualizer Background Overlay -->
+                <div class="relative bg-slate-950 border border-pink-500/30 rounded-xl p-5 overflow-hidden min-h-[240px] flex flex-col justify-between">
+                    <!-- Shadow Villains Emerging in BG based on time -->
+                    <div id="villainShadows" class="absolute inset-0 pointer-events-none opacity-20 flex justify-between items-center px-12 transition-all duration-500">
+                        <i id="thanosSilhouette" class="fa-solid fa-hand-back-fist text-9xl text-purple-600 transform scale-75 transition duration-700"></i>
+                        <i id="snappySilhouette" class="fa-solid fa-mask text-9xl text-red-600 transform scale-75 transition duration-700"></i>
+                    </div>
+
+                    <div class="relative z-10 space-y-2">
+                        <span class="text-xs font-orbitron text-pink-400 block tracking-widest"><i class="fa-solid fa-quote-left mr-2"></i>REQUIRED ESSAY TEXT:</span>
+                        <p id="targetEssayText" class="text-slate-200 font-mono text-base md:text-lg leading-relaxed bg-slate-900/80 p-4 rounded-lg border border-slate-700 select-none">
+                            Loading essay challenge text...
+                        </p>
+                    </div>
+
+                    <!-- User Typing Input Area -->
+                    <div class="relative z-10 mt-4 space-y-2">
+                        <textarea id="essayInput" oninput="handleEssayTyping()" rows="3" placeholder="Start typing the exact text above before time runs out..." class="w-full bg-slate-900 border-2 border-pink-500/60 rounded-lg p-3 text-pink-100 placeholder-slate-500 font-mono text-sm md:text-base focus:outline-none focus:border-pink-400 shadow-inner resize-none"></textarea>
+                        
+                        <div class="flex justify-between items-center text-xs text-slate-400 font-mono">
+                            <span>ACCURACY: <span id="accuracyDisplay" class="text-cyan-400 font-bold">100%</span></span>
+                            <span>CHARACTERS: <span id="charCountDisplay" class="text-yellow-400 font-bold">0 / 0</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= GAME OVER / THANOS & SNAPPY JUMPSCARE ================= -->
+            <div id="gameOverModal" class="hidden bg-slate-950/95 border-2 border-red-600 rounded-2xl p-8 backdrop-blur-xl shadow-2xl text-center space-y-6 relative overflow-hidden">
+                <div class="space-y-3">
+                    <div class="inline-block p-4 bg-purple-950/60 rounded-full border border-purple-500 mb-2 animate-bounce">
+                        <i class="fa-solid fa-hand-sparkles text-5xl text-purple-400"></i>
+                    </div>
+                    <h2 class="text-4xl md:text-5xl font-black font-orbitron text-red-500 neon-text-magenta tracking-wider glitch glitch-active" data-text="GAME OVER: TRAPPED IN BOOK!">
+                        GAME OVER: TRAPPED IN BOOK!
+                    </h2>
+                    <p id="gameOverQuote" class="text-purple-300 font-orbitron italic text-lg">
+                        "Thanos snapped his fingers... and you disappeared!"
+                    </p>
+                </div>
+
+                <!-- Story Consequence Screen -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-900 p-6 rounded-xl border border-red-900/60 text-left">
+                    <div class="flex items-center gap-4">
+                        <div class="w-16 h-16 rounded-full bg-purple-900/50 border border-purple-400 flex items-center justify-center text-3xl text-purple-300">
+                            <i class="fa-solid fa-hand-back-fist"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-purple-400 font-orbitron">THANOS SNAP</h4>
+                            <p class="text-xs text-slate-400">Time expired! Thanos snapped his fingers and disintegrated your physical body into the pages.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-4">
+                        <div class="w-16 h-16 rounded-full bg-red-900/50 border border-red-500 flex items-center justify-center text-3xl text-red-400">
+                            <i class="fa-solid fa-mask"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-red-500 font-orbitron">SNAPPY ESCAPED!</h4>
+                            <p class="text-xs text-slate-400">Snappy the Dummy from Goosebumps broke free from the book while you are now locked inside!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 flex flex-col sm:flex-row justify-center gap-4">
+                    <button id="retryBtn" onclick="restartCurrentGame()" class="px-8 py-3 bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-500 hover:to-pink-500 text-white font-bold font-orbitron rounded-xl shadow-lg hover:shadow-red-500/50 transition">
+                        <i class="fa-solid fa-rotate-right mr-2"></i> TRY AGAIN
+                    </button>
+                    <button onclick="showMainMenu()" class="px-8 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold font-orbitron rounded-xl border border-slate-600 transition">
+                        <i class="fa-solid fa-house mr-2"></i> MAIN MENU
+                    </button>
+                </div>
+            </div>
+
+            <!-- ================= LEVEL CLEAR / VICTORY MODAL ================= -->
+            <div id="victoryModal" class="hidden bg-slate-950/95 border-2 border-cyan-400 rounded-2xl p-8 backdrop-blur-xl shadow-2xl text-center space-y-6">
+                <div class="space-y-2">
+                    <div class="inline-block p-4 bg-cyan-950/60 rounded-full border border-cyan-400 mb-2">
+                        <i class="fa-solid fa-trophy text-5xl text-yellow-400 neon-text-gold"></i>
+                    </div>
+                    <h2 class="text-4xl font-black font-orbitron text-cyan-400 neon-text-cyan">
+                        QUEST COMPLETED!
+                    </h2>
+                    <p class="text-slate-300 text-base">You outsmarted Thanos and kept Snappy locked in the book!</p>
+                </div>
+
+                <div class="bg-slate-900 p-4 rounded-xl border border-cyan-500/30 max-w-md mx-auto space-y-2 font-orbitron">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">STAGE SCORE:</span>
+                        <span id="stageScoreText" class="text-yellow-400 font-bold">+500</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">TOTAL SCORE:</span>
+                        <span id="totalScoreText" class="text-cyan-400 font-bold">1500</span>
+                    </div>
+                </div>
+
+                <button onclick="nextLevelOrStage()" class="px-8 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold font-orbitron rounded-xl shadow-lg hover:shadow-cyan-500/50 transition">
+                    NEXT LEVEL <i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="w-full bg-slate-950/80 border-t border-slate-800 px-6 py-2 text-center text-xs text-slate-500 z-40">
+        <span>VR Cyber Quest Engine &bull; Web Audio Synthesizer & Speech API Integration &bull; 2026</span>
+    </footer>
+
+    <!-- JS GAME ENGINE LOGIC -->
+    <script>
+        /* ==========================================================================
+           DICTIONARY & ESSAY DATASETS
+           ========================================================================== */
+        const dictionaryDatabase = [
+            { word: "EPHEMERAL", definition: "Lasting for a very short time; fleeting and transitory." },
+            { word: "CYBERNETIC", definition: "Relating to the science of communications and automatic control systems." },
+            { word: "QUERULOUS", definition: "Complaining in a petulant or whining manner." },
+            { word: "NEBULOUS", definition: "In the form of a cloud or haze; hazy, vague, or ill-defined." },
+            { word: "UBIQUITOUS", definition: "Present, appearing, or found everywhere simultaneously." },
+            { word: "SERENDIPITY", definition: "The occurrence and development of events by chance in a happy way." },
+            { word: "ESOTERIC", definition: "Intended for or likely to be understood by only a small number." },
+            { word: "PERSPICACIOUS", definition: "Having a ready insight into and understanding of things." },
+            { word: "SYCOPHANT", definition: "A person who acts obsequiously toward someone to gain advantage." },
+            { word: "VERISIMILITUDE", definition: "The appearance of being true or real." },
+            { word: "LACONIC", definition: "Using very few words; concise to the point of seeming rude." },
+            { word: "MELLIFLUOUS", definition: "Sweet or musical; pleasant to hear." }
+        ];
+
+        const fillerWordsList = [
+            { word: "ABERRATION", definition: "A departure from what is normal, usual, or expected." },
+            { word: "BELLIGERENT", definition: "Hostile and aggressive; eager to fight." },
+            { word: "CACOPHONY", definition: "A harsh, discordant mixture of sounds." },
+            { word: "DELETERIOUS", definition: "Causing harm or damage." },
+            { word: "EQUANIMITY", definition: "Mental calmness, composure, and evenness of temper." },
+            { word: "FASTIDIOUS", definition: "Very attentive to and concerned about accuracy and detail." },
+            { word: "GREGARIOUS", definition: "Fond of company; sociable." },
+            { word: "HARBINGER", definition: "A person or thing that announces or signals the approach of another." },
+            { word: "INTRANSIGENT", definition: "Uncompromising; refusing to agree or yield." },
+            { word: "JUXTAPOSITION", definition: "The fact of two things being seen or placed close together with contrasting effect." }
+        ];
+
+        const essayDatabase = [
+            "In a cyberpunk world governed by artificial intelligence, human curiosity remains the ultimate key to unlocking ancient dictionaries of wisdom before Thanos snaps away digital realities.",
+            "Beware of Snappy the Dummy from Goosebumps! When the dictionary clock reaches zero, his wooden curse takes over your soul, locking you deep inside forgotten holographic pages forever.",
+            "Speed typing requires complete focus and rapid dexterity. To defeat Thanos and escape Snappy's trap, one must execute every keystroke with flawless precision under intense pressure."
+        ];
+
+        /* ==========================================================================
+           STATE MANAGEMENT
+           ========================================================================== */
+        let currentGameMode = null; // 'dict' or 'essay'
+        let currentLevel = 1;
+        let score = 0;
+        let highScore = localStorage.getItem('vr_quest_highscore') || 0;
+        let timerInterval = null;
+        let timeRemaining = 30;
+        let totalTime = 30;
+        let soundEnabled = true;
+
+        // Mode 1 State
+        let targetWordObj = null;
+        let dictionaryPages = [];
+        let currentPageIndex = 0;
+
+        // Mode 2 State
+        let targetEssay = "";
+
+        /* ==========================================================================
+           WEB AUDIO API SYNTHESIZER
+           ========================================================================== */
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioCtx();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleAudio() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundToggleBtn');
+            const icon = document.getElementById('soundIcon');
+            if (soundEnabled) {
+                btn.classList.remove('opacity-50');
+                icon.className = "fa-solid fa-volume-high";
+                btn.innerHTML = `<i class="fa-solid fa-volume-high"></i> AUDIO: ON`;
+            } else {
+                btn.classList.add('opacity-50');
+                icon.className = "fa-solid fa-volume-xmark";
+                btn.innerHTML = `<i class="fa-solid fa-volume-xmark"></i> AUDIO: OFF`;
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+
+            if (type === 'click') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(200, now + 0.05);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.05);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            } 
+            else if (type === 'pageTurn') {
+                // White noise sweep for page flip
+                const bufferSize = audioCtx.sampleRate * 0.15;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1000, now);
+                filter.frequency.linearRampToValueAtTime(400, now + 0.15);
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.15);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                noise.start(now);
+            }
+            else if (type === 'type') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(400 + Math.random() * 200, now);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.03);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.03);
+            }
+            else if (type === 'tick') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(800, now);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.04);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.04);
+            }
+            else if (type === 'victory') {
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C E G C
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+                    gain.gain.setValueAtTime(0.2, now + idx * 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.4);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.1);
+                    osc.stop(now + idx * 0.1 + 0.4);
+                });
+            }
+            else if (type === 'snap') {
+                // Thanos Snap Explosive Boom
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(30, now + 1.2);
+                gain.gain.setValueAtTime(0.5, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 1.2);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 1.2);
+            }
+        }
+
+        /* ==========================================================================
+           WEB SPEECH API (AI VOICE SYNTHESIS)
+           ========================================================================== */
+        function speakText(text, pitch = 1.0, rate = 1.0) {
+            if (!soundEnabled || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel(); // Stop previous
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.pitch = pitch;
+            utterance.rate = rate;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function speakTargetWord() {
+            if (targetWordObj) {
+                speakText(`Find target word: ${targetWordObj.word}`, 1.1, 0.9);
+            }
+        }
+
+        function speakVillainTaunt(villain) {
+            if (villain === 'thanos') {
+                speakText("I am inevitable! You are trapped in the book!", 0.5, 0.8);
+            } else if (villain === 'snappy') {
+                speakText("Who are you calling a dummy? I am free now!", 1.4, 1.1);
+            }
+        }
+
+        /* ==========================================================================
+           VR TILT ENGINE (CURSOR PARALLAX EFFECT)
+           ========================================================================== */
+        const vrContainer = document.getElementById('vrContainer');
+        document.addEventListener('mousemove', (e) => {
+            const x = (window.innerWidth / 2 - e.pageX) / 45;
+            const y = (window.innerHeight / 2 - e.pageY) / 45;
+            vrContainer.style.transform = `rotateY(${-x}deg) rotateX(${y}deg)`;
+        });
+
+        /* ==========================================================================
+           NAVIGATION & SCENE SWITCHING
+           ========================================================================== */
+        function updateScoreDisplays() {
+            document.getElementById('scoreDisplay').innerText = score.toString().padStart(4, '0');
+            document.getElementById('highScoreDisplay').innerText = highScore.toString().padStart(4, '0');
+        }
+
+        function showMainMenu() {
+            playSound('click');
+            clearInterval(timerInterval);
+            document.getElementById('mainMenu').classList.remove('hidden');
+            document.getElementById('dictGame').classList.add('hidden');
+            document.getElementById('essayGame').classList.add('hidden');
+            document.getElementById('gameOverModal').classList.add('hidden');
+            document.getElementById('victoryModal').classList.add('hidden');
+            updateScoreDisplays();
+        }
+
+        /* ==========================================================================
+           MODE 1: VR DICTIONARY QUEST LOGIC
+           ========================================================================== */
+        function startDictionaryGame() {
+            playSound('click');
+            currentGameMode = 'dict';
+            currentLevel = 1;
+            score = 0;
+            updateScoreDisplays();
+
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('dictGame').classList.remove('hidden');
+            document.getElementById('gameOverModal').classList.add('hidden');
+            document.getElementById('victoryModal').classList.add('hidden');
+
+            setupDictionaryLevel();
+        }
+
+        function setupDictionaryLevel() {
+            document.getElementById('dictLevelDisplay').innerText = `LEVEL ${currentLevel}`;
+            
+            // Choose target word based on level
+            const targetIdx = (currentLevel - 1) % dictionaryDatabase.length;
+            targetWordObj = dictionaryDatabase[targetIdx];
+            document.getElementById('targetWord').innerText = targetWordObj.word;
+
+            // Generate pages containing target word definition + distractor definitions
+            dictionaryPages = [];
+            let allEntries = [targetWordObj, ...fillerWordsList].sort(() => 0.5 - Math.random());
+            
+            // Chunk into pages of 4 entries each
+            const pageSize = 4;
+            for (let i = 0; i < allEntries.length; i += pageSize) {
+                dictionaryPages.push(allEntries.slice(i, i + pageSize));
+            }
+
+            // Ensure page 1 does not always have the target word to make flipping necessary
+            currentPageIndex = Math.floor(Math.random() * dictionaryPages.length);
+            // Move target word to this random page if not present
+            let targetOnPage = dictionaryPages[currentPageIndex].some(item => item.word === targetWordObj.word);
+            if (!targetOnPage) {
+                dictionaryPages[currentPageIndex][0] = targetWordObj;
+            }
+
+            currentPageIndex = 0; // Start player on page 0
+            renderBookPage();
+
+            // Set timer speed based on level
+            timeRemaining = Math.max(12, 35 - (currentLevel - 1) * 3);
+            totalTime = timeRemaining;
+            document.getElementById('dictTimerText').innerText = `${timeRemaining}s`;
+            document.getElementById('dictTimerBar').style.width = '100%';
+
+            speakTargetWord();
+
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                document.getElementById('dictTimerText').innerText = `${timeRemaining}s`;
+                const pct = (timeRemaining / totalTime) * 100;
+                document.getElementById('dictTimerBar').style.width = `${pct}%`;
+
+                if (timeRemaining <= 5 && timeRemaining > 0) {
+                    playSound('tick');
+                }
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    triggerThanosSnapGameOver();
+                }
+            }, 1000);
+        }
+
+        function renderBookPage() {
+            playSound('pageTurn');
+            document.getElementById('pageIndicator').innerText = `PAGE ${currentPageIndex + 1}/${dictionaryPages.length}`;
+            document.getElementById('pageHeaderNumber').innerText = `SECTION ${String.fromCharCode(65 + currentPageIndex)}`;
+            
+            const container = document.getElementById('bookContent');
+            container.innerHTML = '';
+
+            const currentEntries = dictionaryPages[currentPageIndex] || [];
+            currentEntries.forEach(entry => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-950/80 border border-cyan-500/30 hover:border-cyan-400 p-3 rounded-lg cursor-pointer transition transform hover:-translate-y-1 hover:shadow-lg flex flex-col justify-between";
+                card.onclick = () => checkDictionaryAnswer(entry);
+
+                card.innerHTML = `
+                    <div>
+                        <h4 class="font-orbitron font-bold text-cyan-300 text-sm tracking-wider mb-1">${entry.word}</h4>
+                        <p class="text-xs text-slate-300 font-sans leading-relaxed">${entry.definition}</p>
+                    </div>
+                    <span class="text-[10px] text-cyan-500/70 font-mono mt-2 block">SELECT DEFINITION &rarr;</span>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function prevBookPage() {
+            if (currentPageIndex > 0) {
+                currentPageIndex--;
+                renderBookPage();
+            }
+        }
+
+        function nextBookPage() {
+            if (currentPageIndex < dictionaryPages.length - 1) {
+                currentPageIndex++;
+                renderBookPage();
+            }
+        }
+
+        function handleSearch() {
+            const query = document.getElementById('searchInput').value.trim().toUpperCase();
+            if (!query) return;
+
+            // Search if target word exists on any page and jump to it
+            dictionaryPages.forEach((page, idx) => {
+                if (page.some(entry => entry.word.includes(query))) {
+                    currentPageIndex = idx;
+                    renderBookPage();
+                }
+            });
+        }
+
+        function checkDictionaryAnswer(selectedEntry) {
+            if (selectedEntry.word === targetWordObj.word) {
+                // Correct!
+                clearInterval(timerInterval);
+                playSound('victory');
+                const bonus = timeRemaining * 20;
+                const stageScore = 500 + bonus;
+                score += stageScore;
+                if (score > highScore) {
+                    highScore = score;
+                    localStorage.setItem('vr_quest_highscore', highScore);
+                }
+                updateScoreDisplays();
+
+                document.getElementById('stageScoreText').innerText = `+${stageScore}`;
+                document.getElementById('totalScoreText').innerText = score;
+                document.getElementById('dictGame').classList.add('hidden');
+                document.getElementById('victoryModal').classList.remove('hidden');
+            } else {
+                // Wrong definition penalty
+                playSound('click');
+                timeRemaining = Math.max(1, timeRemaining - 5);
+                document.getElementById('dictTimerText').innerText = `${timeRemaining}s`;
+            }
+        }
+
+        /* ==========================================================================
+           MODE 2: SPEED ESSAY BATTLE LOGIC
+           ========================================================================== */
+        function startEssayGame() {
+            playSound('click');
+            currentGameMode = 'essay';
+            currentLevel = 1;
+            score = 0;
+            updateScoreDisplays();
+
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('essayGame').classList.remove('hidden');
+            document.getElementById('gameOverModal').classList.add('hidden');
+            document.getElementById('victoryModal').classList.add('hidden');
+
+            setupEssayStage();
+        }
+
+        function setupEssayStage() {
+            document.getElementById('essayStageDisplay').innerText = `STAGE ${currentLevel}`;
+            targetEssay = essayDatabase[(currentLevel - 1) % essayDatabase.length];
+            document.getElementById('targetEssayText').innerText = targetEssay;
+
+            const inputArea = document.getElementById('essayInput');
+            inputArea.value = '';
+            inputArea.focus();
+
+            document.getElementById('accuracyDisplay').innerText = "100%";
+            document.getElementById('charCountDisplay').innerText = `0 / ${targetEssay.length}`;
+
+            timeRemaining = Math.max(25, 50 - (currentLevel - 1) * 5);
+            totalTime = timeRemaining;
+            document.getElementById('essayTimerText').innerText = `${timeRemaining}s`;
+
+            updateVillainThreat(0);
+
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                document.getElementById('essayTimerText').innerText = `${timeRemaining}s`;
+                
+                const threatPct = Math.round(((totalTime - timeRemaining) / totalTime) * 100);
+                updateVillainThreat(threatPct);
+
+                if (timeRemaining <= 5 && timeRemaining > 0) {
+                    playSound('tick');
+                }
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    triggerThanosSnapGameOver();
+                }
+            }, 1000);
+        }
+
+        function handleEssayTyping() {
+            playSound('type');
+            const typed = document.getElementById('essayInput').value;
+            const target = targetEssay;
+
+            // Compute Accuracy
+            let correctCount = 0;
+            for (let i = 0; i < typed.length; i++) {
+                if (typed[i] === target[i]) {
+                    correctCount++;
+                }
+            }
+            const accuracy = typed.length > 0 ? Math.round((correctCount / typed.length) * 100) : 100;
+            document.getElementById('accuracyDisplay').innerText = `${accuracy}%`;
+            document.getElementById('charCountDisplay').innerText = `${typed.length} / ${target.length}`;
+
+            // Win Condition Check
+            if (typed === target) {
+                clearInterval(timerInterval);
+                playSound('victory');
+                const bonus = timeRemaining * 25;
+                const stageScore = 800 + bonus;
+                score += stageScore;
+                if (score > highScore) {
+                    highScore = score;
+                    localStorage.setItem('vr_quest_highscore', highScore);
+                }
+                updateScoreDisplays();
+
+                document.getElementById('stageScoreText').innerText = `+${stageScore}`;
+                document.getElementById('totalScoreText').innerText = score;
+                document.getElementById('essayGame').classList.add('hidden');
+                document.getElementById('victoryModal').classList.remove('hidden');
+            }
+        }
+
+        function updateVillainThreat(pct) {
+            document.getElementById('threatPercentText').innerText = `${pct}%`;
+            document.getElementById('threatBar').style.width = `${pct}%`;
+
+            const thanos = document.getElementById('thanosSilhouette');
+            const snappy = document.getElementById('snappySilhouette');
+
+            const scale = 0.75 + (pct / 100) * 0.5;
+            thanos.style.transform = `scale(${scale})`;
+            snappy.style.transform = `scale(${scale})`;
+
+            const shadows = document.getElementById('villainShadows');
+            shadows.style.opacity = (0.2 + (pct / 100) * 0.6).toString();
+        }
+
+        /* ==========================================================================
+           THANOS SNAP & GAME OVER ANIMATION ENGINE
+           ========================================================================== */
+        function triggerThanosSnapGameOver() {
+            playSound('snap');
+            speakVillainTaunt('thanos');
+
+            // Canvas Particle Disintegration
+            const canvas = document.getElementById('snapCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            let particles = [];
+            for (let i = 0; i < 300; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 1) * 4,
+                    size: Math.random() * 4 + 2,
+                    alpha: 1,
+                    color: Math.random() > 0.5 ? '#a855f7' : '#00f3ff'
+                });
+            }
+
+            let snapAnimTimer = 0;
+            function animateSnap() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.alpha -= 0.015;
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                snapAnimTimer++;
+                if (snapAnimTimer < 60) {
+                    requestAnimationFrame(animateSnap);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    speakVillainTaunt('snappy');
+                    showGameOverModal();
+                }
+            }
+            animateSnap();
+        }
+
+        function showGameOverModal() {
+            document.getElementById('dictGame').classList.add('hidden');
+            document.getElementById('essayGame').classList.add('hidden');
+            document.getElementById('gameOverModal').classList.remove('hidden');
+        }
+
+        function restartCurrentGame() {
+            if (currentGameMode === 'dict') {
+                startDictionaryGame();
+            } else {
+                startEssayGame();
+            }
+        }
+
+        function nextLevelOrStage() {
+            currentLevel++;
+            if (currentGameMode === 'dict') {
+                document.getElementById('victoryModal').classList.add('hidden');
+                document.getElementById('dictGame').classList.remove('hidden');
+                setupDictionaryLevel();
+            } else {
+                document.getElementById('victoryModal').classList.add('hidden');
+                document.getElementById('essayGame').classList.remove('hidden');
+                setupEssayStage();
+            }
+        }
+
+        // Initialize display high scores on load
+        updateScoreDisplays();
+    </script>
+</body>
+</html>
